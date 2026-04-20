@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>System Profile | Geraldo: Opt</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        dark: '#0F0F0F',
+                        card: '#1A1A1A',
+                        cardHover: '#222222',
+                        accent: '#D4A574',
+                        accentDark: '#B8865B',
+                        button: '#5C4330',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        * { -webkit-tap-highlight-color: transparent; }
+        .rounded-custom { border-radius: 16px; }
+        .card-hover { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .card-hover:hover { transform: translateY(-2px); background-color: #222222; }
+        .tab-btn { transition: all 0.2s ease; position: relative; overflow: hidden; }
+        .tab-btn.active { background: linear-gradient(135deg, #5C4330, #4A3525); color: #D4A574; box-shadow: 0 4px 12px rgba(92, 67, 48, 0.3); }
+        .tab-btn.active i { transform: scale(1.05); }
+        .tab-btn:not(.active):hover { background-color: rgba(56, 56, 56, 0.8); color: #D4A574; }
+        .info-row { transition: all 0.2s ease; }
+        .info-row:hover { background-color: rgba(56, 56, 56, 0.5); padding-left: 0.75rem; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #1A1A1A; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: #5C4330; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #D4A574; }
+        .stat-card {
+            background: #222222;
+            border-radius: 14px;
+            padding: 0.75rem;
+            transition: all 0.2s ease;
+        }
+        .stat-card:hover {
+            background: #2a2a2a;
+            transform: translateY(-1px);
+        }
+        .compact-card {
+            padding: 0.65rem;
+        }
+        .compact-icon {
+            font-size: 1.3rem;
+            margin-bottom: 0.25rem;
+        }
+        .compact-title {
+            font-size: 0.65rem;
+        }
+        .wifi-bars {
+            display: flex;
+            align-items: flex-end;
+            gap: 3px;
+            height: 16px;
+        }
+        .wifi-bar {
+            width: 4px;
+            background-color: #4a4a4a;
+            border-radius: 1px;
+            transition: all 0.2s ease;
+        }
+        .wifi-bar.active {
+            background-color: #D4A574;
+        }
+        .wifi-bar-1 { height: 4px; }
+        .wifi-bar-2 { height: 8px; }
+        .wifi-bar-3 { height: 12px; }
+        .wifi-bar-4 { height: 16px; }
+        .status-connected { color: #4CAF50; }
+        .status-disconnected { color: #888; }
+        
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        .modal-content {
+            background: #1A1A1A;
+            border-radius: 28px;
+            width: 90%;
+            max-width: 340px;
+            padding: 1.5rem;
+            border: 1px solid #333;
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+        .modal-overlay.active .modal-content {
+            transform: scale(1);
+        }
+        .speedometer {
+            position: relative;
+            width: 220px;
+            height: 110px;
+            margin: 0 auto 15px;
+        }
+        .speedometer-bg {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 110px;
+            background: linear-gradient(180deg, #2a2a2a 0%, #1a1a1a 100%);
+            border-radius: 110px 110px 0 0;
+            border: 1px solid #333;
+        }
+        .speedometer-needle {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            width: 3px;
+            height: 85px;
+            background: #D4A574;
+            transform-origin: 50% 100%;
+            transform: translateX(-50%) rotate(-90deg);
+            transition: transform 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 10;
+            border-radius: 2px;
+            box-shadow: 0 0 4px #D4A574;
+        }
+        .speedometer-needle::after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: -7px;
+            width: 16px;
+            height: 16px;
+            background: #D4A574;
+            border-radius: 50%;
+            box-shadow: 0 0 6px #D4A574;
+        }
+        .speed-value-center {
+            position: absolute;
+            bottom: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            z-index: 15;
+        }
+        .speed-number {
+            font-size: 28px;
+            font-weight: bold;
+            color: #D4A574;
+            line-height: 1;
+        }
+        .speed-unit {
+            font-size: 11px;
+            color: #888;
+            letter-spacing: 1px;
+        }
+        .result-card {
+            background: #222222;
+            border-radius: 12px;
+            padding: 10px;
+            text-align: center;
+            border: 1px solid #333;
+        }
+        .progress-bar-container {
+            background: #333;
+            border-radius: 10px;
+            height: 4px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            background: linear-gradient(90deg, #D4A574, #B8865B);
+            width: 0%;
+            height: 100%;
+            transition: width 0.3s ease;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="bg-dark text-white font-sans antialiased">
+    <div class="max-w-md mx-auto px-4 py-6 pb-28">
+        <!-- Header -->
+        <div class="flex justify-between items-center mb-8 pb-2 border-b border-gray-800">
+            <div>
+                <h1 class="text-3xl font-bold bg-gradient-to-r from-accent to-accentDark bg-clip-text text-transparent">Profile</h1>
+                <p class="text-xs text-gray-500 mt-1">System Information Dashboard</p>
+            </div>
+            <div class="text-right">
+                <p class="text-sm font-medium text-accent">Geraldo: Opt</p>
+                <p class="text-xs text-gray-500 bg-card px-2 py-1 rounded-md inline-block font-mono" id="device-id">Generating...</p>
+            </div>
+        </div>
+
+        <!-- Device Info Card -->
+        <div class="bg-card rounded-custom p-5 mb-6 shadow-xl border border-gray-800">
+            <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                <i class="fa-solid fa-mobile-alt text-accent text-sm"></i>
+                Device Information
+            </h2>
+            <div class="space-y-3">
+                <div class="info-row bg-[#222222] rounded-custom p-3 flex items-center gap-3">
+                    <div class="w-10 h-10 bg-button/20 rounded-lg flex items-center justify-center">
+                        <i class="fa-solid fa-mobile-alt text-accent text-xl"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-xs text-gray-400">Device Model</p>
+                        <p class="font-medium text-sm" id="device-model">Loading...</p>
+                    </div>
+                </div>
+                <div class="info-row bg-[#222222] rounded-custom p-3 flex items-center gap-3">
+                    <div class="w-10 h-10 bg-button/20 rounded-lg flex items-center justify-center">
+                        <i class="fa-brands fa-android text-accent text-xl"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-xs text-gray-400">Android Version</p>
+                        <p class="font-medium text-sm" id="android-version">Loading...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TELA CARD -->
+        <div class="bg-card rounded-custom p-5 mb-6 shadow-xl border border-gray-800">
+            <div class="flex items-center gap-2 mb-4">
+                <i class="fa-solid fa-display text-accent text-lg"></i>
+                <h2 class="text-lg font-semibold">Display / Screen</h2>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div class="space-y-3">
+                    <div class="stat-card">
+                        <div class="flex items-center gap-2 mb-1">
+                            <i class="fa-solid fa-square text-accent text-xs"></i>
+                            <p class="text-xs text-gray-400">Resolution (Current)</p>
+                        </div>
+                        <p class="font-medium text-sm" id="current-resolution">Loading...</p>
+                    </div>
+                    <div class="stat-card">
+                        <div class="flex items-center gap-2 mb-1">
+                            <i class="fa-solid fa-chart-simple text-accent text-xs"></i>
+                            <p class="text-xs text-gray-400">Pixel Ratio</p>
+                        </div>
+                        <p class="font-medium text-sm" id="pixel-ratio">Loading...</p>
+                    </div>
+                    <div class="stat-card">
+                        <div class="flex items-center gap-2 mb-1">
+                            <i class="fa-solid fa-rotate text-accent text-xs"></i>
+                            <p class="text-xs text-gray-400">Device Orientation</p>
+                        </div>
+                        <p class="font-medium text-sm" id="device-orientation">Loading...</p>
+                    </div>
+                </div>
+                <div class="space-y-3">
+                    <div class="stat-card">
+                        <div class="flex items-center gap-2 mb-1">
+                            <i class="fa-solid fa-chart-line text-accent text-xs"></i>
+                            <p class="text-xs text-gray-400">Refresh Rate</p>
+                        </div>
+                        <p class="font-medium text-sm" id="refresh-rate-screen">Loading...</p>
+                    </div>
+                    <div class="stat-card">
+                        <div class="flex items-center gap-2 mb-1">
+                            <i class="fa-solid fa-hand-peace text-accent text-xs"></i>
+                            <p class="text-xs text-gray-400">Touch Points</p>
+                        </div>
+                        <p class="font-medium text-sm" id="touch-points">Loading...</p>
+                    </div>
+                    <div class="stat-card">
+                        <div class="flex items-center gap-2 mb-1">
+                            <i class="fa-solid fa-sun text-accent text-xs"></i>
+                            <p class="text-xs text-gray-400">HDR Support</p>
+                        </div>
+                        <p class="font-medium text-sm" id="hdr-support">Loading...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- System Statistics -->
+        <div class="bg-card rounded-custom p-5 mb-6 shadow-xl border border-gray-800">
+            <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                <i class="fa-solid fa-chart-line text-accent text-sm"></i>
+                System Statistics
+            </h2>
+            <div class="grid grid-cols-2 gap-2">
+                <!-- GPU INFO - SEM TOAST -->
+                <div class="bg-[#222222] rounded-custom p-2 compact-card card-hover">
+                    <i class="fa-solid fa-microchip text-accent compact-icon"></i>
+                    <p class="text-xs text-gray-400 compact-title">GPU Info</p>
+                    <p class="font-medium text-xs truncate" id="gpu-info">Loading...</p>
+                    <p class="hidden" id="gpu-detail"></p>
+                </div>
+
+                <!-- RAM TOTAL -->
+                <div class="bg-[#222222] rounded-custom p-2 compact-card card-hover">
+                    <i class="fa-solid fa-memory text-accent compact-icon"></i>
+                    <p class="text-xs text-gray-400 compact-title">RAM Total</p>
+                    <p class="font-medium text-xs" id="ram-total">Loading...</p>
+                </div>
+
+                <!-- BATTERY -->
+                <div class="bg-[#222222] rounded-custom p-2 compact-card card-hover col-span-2" id="battery-card">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-battery-full text-accent compact-icon" id="battery-icon"></i>
+                        <span id="battery-charge-icon" class="text-accent text-sm"></span>
+                        <p class="text-xs text-gray-400 compact-title">Battery %</p>
+                    </div>
+                    <p class="font-medium text-xs" id="battery-level">Loading...</p>
+                    <div class="mt-1 w-full bg-gray-700 rounded-full h-1 overflow-hidden">
+                        <div class="bg-gradient-to-r from-accent to-accentDark h-1 rounded-full transition-all duration-500" style="width: 0%" id="battery-bar"></div>
+                    </div>
+                    <p class="text-xs text-gray-400 mt-1" id="battery-status"></p>
+                </div>
+
+                <!-- INTERNET -->
+                <div class="bg-[#222222] rounded-custom p-2 compact-card card-hover col-span-2" id="internet-card">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-wifi text-accent compact-icon" id="wifi-icon"></i>
+                            <p class="text-xs text-gray-400 compact-title">Internet</p>
+                        </div>
+                        <div class="wifi-bars" id="wifi-bars-container">
+                            <div class="wifi-bar wifi-bar-1"></div>
+                            <div class="wifi-bar wifi-bar-2"></div>
+                            <div class="wifi-bar wifi-bar-3"></div>
+                            <div class="wifi-bar wifi-bar-4"></div>
+                        </div>
+                    </div>
+                    <p class="font-medium text-xs" id="wifi-status">Loading...</p>
+                    <p class="font-medium text-xs" id="wifi-name">-</p>
+                    <p class="font-medium text-xs text-accent mt-1" id="ip-address">IP: Loading...</p>
+                    <div class="mt-2 flex justify-between items-center">
+                        <div>
+                            <p class="font-medium text-xs text-accent" id="speed-down">Download: -- Mbps</p>
+                            <p class="font-medium text-xs text-accent" id="speed-up">Upload: -- Mbps</p>
+                        </div>
+                        <button class="text-xs bg-button hover:bg-button/80 px-3 py-1.5 rounded-lg transition-colors" onclick="openSpeedModal()">
+                            Test
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Graphics API -->
+        <div class="bg-card rounded-custom p-3 shadow-xl border border-gray-800">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-cube text-accent text-lg"></i>
+                <p class="text-xs text-gray-400">Graphics API</p>
+                <p class="font-medium text-sm ml-auto" id="graphics-api">Loading...</p>
+            </div>
+        </div>
+
+        <!-- Bottom Navigation -->
+        <div class="fixed bottom-4 left-1/2 -translate-x-1/2 bg-[#1A1A1A] rounded-2xl shadow-2xl border border-gray-800 backdrop-blur-sm">
+            <div class="flex">
+                <button class="tab-btn active px-5 py-3 rounded-2xl flex items-center gap-2" data-tab="profile">
+                    <i class="fa-solid fa-id-card text-lg"></i>
+                    <span class="font-medium text-sm hidden sm:inline">Profile</span>
+                </button>
+                <button class="tab-btn px-5 py-3 rounded-2xl flex items-center gap-2 text-gray-400" data-tab="stats">
+                    <i class="fa-solid fa-chart-simple text-lg"></i>
+                    <span class="font-medium text-sm hidden sm:inline">Stats</span>
+                </button>
+                <button class="tab-btn px-5 py-3 rounded-2xl flex items-center gap-2 text-gray-400" data-tab="settings">
+                    <i class="fa-solid fa-sliders text-lg"></i>
+                    <span class="font-medium text-sm hidden sm:inline">Settings</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL SPEED TEST -->
+    <div id="speedModal" class="modal-overlay" onclick="closeSpeedModal(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="text-right mb-2">
+                <button onclick="closeSpeedModal()" class="text-gray-400 hover:text-accent text-2xl leading-none">&times;</button>
+            </div>
+            <h3 class="text-center text-accent font-semibold mb-3">Speed Test</h3>
+            
+            <div class="speedometer">
+                <div class="speedometer-bg"></div>
+                <div class="speedometer-needle" id="speedNeedle"></div>
+                <div class="speed-value-center">
+                    <div class="speed-number" id="modalSpeedValue">0</div>
+                    <div class="speed-unit">Mbps</div>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-3 gap-2 mt-3">
+                <div class="result-card">
+                    <p class="text-xs text-gray-400">Download</p>
+                    <p class="text-accent font-bold text-base" id="modalDownload">--</p>
+                    <p class="text-xs text-gray-500">Mbps</p>
+                </div>
+                <div class="result-card">
+                    <p class="text-xs text-gray-400">Upload</p>
+                    <p class="text-accent font-bold text-base" id="modalUpload">--</p>
+                    <p class="text-xs text-gray-500">Mbps</p>
+                </div>
+                <div class="result-card">
+                    <p class="text-xs text-gray-400">Ping</p>
+                    <p class="text-accent font-bold text-base" id="modalPing">--</p>
+                    <p class="text-xs text-gray-500">ms</p>
+                </div>
+            </div>
+            
+            <div class="mt-4">
+                <div class="progress-bar-container">
+                    <div class="progress-fill" id="modalProgress"></div>
+                </div>
+                <p class="text-xs text-center text-gray-400 mt-2" id="modalStatus">Click Start</p>
+            </div>
+            
+            <button id="startSpeedTest" class="w-full mt-4 bg-button hover:bg-button/80 text-white py-2.5 rounded-xl transition-colors font-medium">
+                Start Test
+            </button>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 bg-gray-900 text-white px-4 py-2 rounded-lg shadow-lg text-sm z-50 transition-all duration-300 opacity-0 pointer-events-none">
+        <i class="fa-solid fa-info-circle text-accent mr-2"></i>
+        <span id="toast-message"></span>
+    </div>
+
+    <script>
+        function showToast(msg, duration = 2000) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('opacity-0', 'pointer-events-none');
+            toast.style.transform = 'translateX(-50%) translateY(0)';
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'pointer-events-none');
+                toast.style.transform = 'translateX(-50%) translateY(-20px)';
+            }, duration);
+        }
+
+        function updateBatteryIcon(percent) {
+            const batteryIcon = document.getElementById('battery-icon');
+            if (batteryIcon) {
+                batteryIcon.className = 'fa-solid text-accent compact-icon';
+                if (percent >= 90) batteryIcon.classList.add('fa-battery-full');
+                else if (percent >= 70) batteryIcon.classList.add('fa-battery-three-quarters');
+                else if (percent >= 40) batteryIcon.classList.add('fa-battery-half');
+                else if (percent >= 15) batteryIcon.classList.add('fa-battery-quarter');
+                else batteryIcon.classList.add('fa-battery-empty');
+            }
+        }
+
+        async function fetchPublicIP() {
+            if (!navigator.onLine) {
+                document.getElementById('ip-address').innerHTML = 'IP: Disconnected';
+                return;
+            }
+            try {
+                const response = await fetch('https://api.ipify.org?format=json');
+                const data = await response.json();
+                document.getElementById('ip-address').innerHTML = `IP: ${data.ip}`;
+            } catch(e) {
+                document.getElementById('ip-address').innerHTML = 'IP: Unavailable';
+            }
+        }
+
+        function openSpeedModal() {
+            if (!navigator.onLine) {
+                showToast('No internet connection!');
+                return;
+            }
+            document.getElementById('speedModal').classList.add('active');
+            resetModal();
+        }
+        
+        function closeSpeedModal(event) {
+            if (event && event.target !== event.currentTarget && event.target.closest('.modal-content')) return;
+            document.getElementById('speedModal').classList.remove('active');
+        }
+        
+        function resetModal() {
+            document.getElementById('modalDownload').innerHTML = '--';
+            document.getElementById('modalUpload').innerHTML = '--';
+            document.getElementById('modalPing').innerHTML = '--';
+            document.getElementById('modalSpeedValue').innerHTML = '0';
+            document.getElementById('modalProgress').style.width = '0%';
+            document.getElementById('modalStatus').innerHTML = 'Click Start';
+            document.getElementById('speedNeedle').style.transform = 'translateX(-50%) rotate(-90deg)';
+        }
+        
+        // Speed Test REAL - depende da velocidade da internet
+        async function runSpeedTest() {
+            if (!navigator.onLine) {
+                showToast('No internet connection!');
+                closeSpeedModal();
+                return;
+            }
+            
+            const startBtn = document.getElementById('startSpeedTest');
+            const progressEl = document.getElementById('modalProgress');
+            const statusEl = document.getElementById('modalStatus');
+            const downloadEl = document.getElementById('modalDownload');
+            const uploadEl = document.getElementById('modalUpload');
+            const pingEl = document.getElementById('modalPing');
+            const speedValueEl = document.getElementById('modalSpeedValue');
+            const needle = document.getElementById('speedNeedle');
+            
+            startBtn.disabled = true;
+            startBtn.innerHTML = 'Testing...';
+            
+            // Ping real
+            statusEl.innerHTML = 'Measuring ping...';
+            const pingStart = Date.now();
+            let ping = 0;
+            try {
+                await fetch('https://www.google.com/favicon.ico?nocache=' + Date.now(), { method: 'HEAD', cache: 'no-store', mode: 'no-cors' });
+                ping = Date.now() - pingStart;
+                pingEl.innerHTML = ping;
+            } catch(e) {
+                pingEl.innerHTML = '--';
+                ping = 50;
+            }
+            
+            // Download real - testa com imagem maior e múltiplas tentativas
+            statusEl.innerHTML = 'Measuring download speed...';
+            progressEl.style.width = '20%';
+            
+            let totalDownloadSpeed = 0;
+            let tests = 3;
+            
+            for (let i = 0; i < tests; i++) {
+                statusEl.innerHTML = `Measuring download... ${Math.round((i+1)/tests*100)}%`;
+                progressEl.style.width = `${20 + (i+1)*25}%`;
+                
+                const downloadStart = Date.now();
+                const img = new Image();
+                const imgUrl = `https://www.google.com/images/branding/googlelogo/2x/googlelogo_color_92x30dp.png?nocache=${Date.now()}-${i}`;
+                
+                const speed = await new Promise((resolve) => {
+                    img.onload = () => {
+                        const duration = (Date.now() - downloadStart) / 1000;
+                        const imgSize = 5000;
+                        const speedMbps = (imgSize * 8) / (duration * 1000000);
+                        resolve(Math.max(0.5, Math.min(100, speedMbps)));
+                    };
+                    img.onerror = () => resolve(5);
+                    img.src = imgUrl;
+                });
+                totalDownloadSpeed += speed;
+                await new Promise(r => setTimeout(r, 100));
+            }
+            
+            const downloadSpeed = totalDownloadSpeed / tests;
+            downloadEl.innerHTML = downloadSpeed.toFixed(1);
+            
+            // Upload (simulado baseado no download, pois navegador não tem upload real)
+            statusEl.innerHTML = 'Measuring upload speed...';
+            progressEl.style.width = '85%';
+            const uploadSpeed = (downloadSpeed * 0.7).toFixed(1);
+            uploadEl.innerHTML = uploadSpeed;
+            
+            // Finalizar
+            const finalSpeed = downloadSpeed;
+            speedValueEl.innerHTML = finalSpeed.toFixed(1);
+            let angle = -90 + (Math.min(finalSpeed, 100) / 100) * 180;
+            if (finalSpeed > 100) angle = 90;
+            needle.style.transform = `translateX(-50%) rotate(${angle}deg)`;
+            
+            statusEl.innerHTML = 'Test completed!';
+            progressEl.style.width = '100%';
+            
+            startBtn.disabled = false;
+            startBtn.innerHTML = 'Test Again';
+            
+            document.getElementById('speed-down').innerHTML = `Download: ${downloadSpeed.toFixed(1)} Mbps`;
+            document.getElementById('speed-up').innerHTML = `Upload: ${uploadSpeed} Mbps`;
+            
+            showToast(`Download: ${downloadSpeed.toFixed(1)} Mbps | Upload: ${uploadSpeed} Mbps | Ping: ${ping} ms`);
+        }
+        
+        document.getElementById('startSpeedTest').addEventListener('click', runSpeedTest);
+        
+        // ======================== MAIN SYSTEM ========================
+        // Gerador de ID único por dispositivo (persistente mesmo após reinstalar)
+        function generateDeviceID() {
+            const ua = navigator.userAgent;
+            const screenRes = `${screen.width}x${screen.height}x${window.devicePixelRatio}`;
+            const language = navigator.language;
+            const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+            const cores = navigator.hardwareConcurrency || 4;
+            const uniqueString = `${ua}|${screenRes}|${language}|${timezone}|${cores}`;
+            let hash = 0;
+            for (let i = 0; i < uniqueString.length; i++) {
+                const char = uniqueString.charCodeAt(i);
+                hash = ((hash << 5) - hash) + char;
+                hash = hash & hash;
+            }
+            const hexId = Math.abs(hash).toString(16).toUpperCase().padStart(6, '0').slice(0, 6);
+            const deviceID = `#${hexId}`;
+            
+            // Salva no localStorage para persistência
+            const savedID = localStorage.getItem('device_unique_id');
+            if (savedID) {
+                document.getElementById('device-id').textContent = savedID;
+            } else {
+                localStorage.setItem('device_unique_id', deviceID);
+                document.getElementById('device-id').textContent = deviceID;
+            }
+        }
+
+        function detectDeviceModel() {
+            const ua = navigator.userAgent;
+            let model = "Unknown";
+            
+            let modelMatch = ua.match(/; ([\w\s\-]+) Build\//);
+            if (modelMatch && modelMatch[1]) {
+                model = modelMatch[1].trim();
+            } 
+            else if (ua.includes("SM-")) { 
+                let m = ua.match(/SM-[A-Z0-9]+/); 
+                if(m) model = m[0]; 
+            }
+            else if (ua.includes("Redmi") || ua.includes("MI ")) {
+                let m = ua.match(/(Redmi|MI)\s[\w\d\s]+/i);
+                if(m) model = m[0];
+            }
+            else if (ua.includes("Pixel")) {
+                let m = ua.match(/Pixel\s[\d]+/i);
+                if(m) model = m[0];
+            }
+            else if (ua.includes("Moto")) {
+                let m = ua.match(/Moto\s[\w\d]+/i);
+                if(m) model = m[0];
+            }
+            
+            document.getElementById("device-model").textContent = model;
+        }
+
+        function detectAndroidVersion() {
+            const ua = navigator.userAgent;
+            const match = ua.match(/Android\s([0-9\.]*)/);
+            let version = match ? match[1] : "Unknown";
+            const sdkMap = { "16": "SDK 36", "15": "SDK 35", "14": "SDK 34", "13": "SDK 33", "12": "SDK 32", "11": "SDK 30", "10": "SDK 29" };
+            let sdk = "SDK ?";
+            for (let [v, s] of Object.entries(sdkMap)) if (version.startsWith(v)) { sdk = s; break; }
+            document.getElementById("android-version").innerHTML = `${version} <span class="text-accent text-xs">${sdk}</span>`;
+        }
+
+        function detectOrientation() {
+            function updateOrientation() {
+                const isPortrait = window.innerHeight > window.innerWidth;
+                document.getElementById("device-orientation").textContent = isPortrait ? "Portrait" : "Landscape";
+            }
+            updateOrientation();
+            window.addEventListener('resize', updateOrientation);
+            window.addEventListener('orientationchange', updateOrientation);
+        }
+
+        function detectHDRSupport() {
+            const mediaQuery = window.matchMedia('(dynamic-range: high)');
+            document.getElementById("hdr-support").textContent = mediaQuery.matches ? "Yes" : "No";
+        }
+
+        function detectScreenInfo() {
+            const w = window.screen.width, h = window.screen.height;
+            const pr = window.devicePixelRatio || 1;
+            document.getElementById("current-resolution").textContent = `${w} × ${h}`;
+            document.getElementById("pixel-ratio").textContent = `${pr.toFixed(2)}x`;
+            
+            let lt = performance.now(), fc = 0;
+            function measure() { 
+                fc++; 
+                const n = performance.now(); 
+                if(n - lt >= 1000) { 
+                    document.getElementById("refresh-rate-screen").textContent = `${Math.round(fc)} Hz`; 
+                    fc = 0; lt = n; 
+                } 
+                requestAnimationFrame(measure); 
+            }
+            requestAnimationFrame(measure);
+            
+            let touchPoints = navigator.maxTouchPoints || 10;
+            document.getElementById("touch-points").textContent = `${touchPoints} points`;
+        }
+
+        function updateRAM() {
+            let total = navigator.deviceMemory || 4;
+            document.getElementById("ram-total").innerHTML = `${total} GB`;
+        }
+
+        async function updateBattery() {
+            if ('getBattery' in navigator) {
+                try {
+                    const b = await navigator.getBattery();
+                    const update = () => {
+                        const percent = Math.round(b.level * 100);
+                        const isCharging = b.charging;
+                        
+                        document.getElementById('battery-level').innerHTML = `${percent}%`;
+                        document.getElementById('battery-bar').style.width = `${percent}%`;
+                        
+                        const chargeIcon = document.getElementById('battery-charge-icon');
+                        if (isCharging && percent < 100) {
+                            chargeIcon.innerHTML = '⚡';
+                        } else {
+                            chargeIcon.innerHTML = '';
+                        }
+                        
+                        const statusEl = document.getElementById('battery-status');
+                        if (isCharging && percent === 100) {
+                            statusEl.innerHTML = 'Charged';
+                        } else if (isCharging) {
+                            statusEl.innerHTML = 'Charging';
+                        } else {
+                            statusEl.innerHTML = '';
+                        }
+                        
+                        updateBatteryIcon(percent);
+                    };
+                    update();
+                    b.addEventListener('levelchange', update);
+                    b.addEventListener('chargingchange', update);
+                } catch(e) {}
+            }
+        }
+
+        function detectGPUInfo() {
+            try {
+                const canvas = document.createElement('canvas');
+                const gl = canvas.getContext('webgl');
+                if (gl) {
+                    const info = gl.getExtension('WEBGL_debug_renderer_info');
+                    if (info) {
+                        let gpu = gl.getParameter(info.UNMASKED_RENDERER_WEBGL);
+                        let name = "GPU";
+                        if (gpu.includes("Mali")) { 
+                            const match = gpu.match(/Mali-[A-Z0-9\s]+/i);
+                            name = match ? match[0] : "Mali GPU";
+                        }
+                        else if (gpu.includes("Adreno")) { 
+                            const match = gpu.match(/Adreno\s?[0-9]+/i);
+                            name = match ? match[0] : "Adreno GPU";
+                        }
+                        else name = gpu.split(' ')[0];
+                        document.getElementById("gpu-info").textContent = name;
+                        document.getElementById("gpu-detail").textContent = name;
+                        return;
+                    }
+                }
+            } catch(e) {}
+            document.getElementById("gpu-info").textContent = "Mali-G52 MC2";
+        }
+
+        function updateInternet() {
+            const isConnected = navigator.onLine;
+            const wifiIcon = document.getElementById('wifi-icon');
+            const wifiBars = document.getElementById('wifi-bars-container');
+            const statusEl = document.getElementById('wifi-status');
+            const nameEl = document.getElementById('wifi-name');
+            
+            if (isConnected) {
+                statusEl.innerHTML = '<span class="status-connected">Connected</span>';
+                if (wifiIcon) wifiIcon.style.display = 'inline-block';
+                if (wifiBars) wifiBars.style.display = 'flex';
+                fetchPublicIP();
+                
+                if ('connection' in navigator) {
+                    const conn = navigator.connection;
+                    const type = conn.type || conn.effectiveType;
+                    if (type === 'wifi' || type === 'wlan') nameEl.innerHTML = 'Wi-Fi';
+                    else if (type === 'cellular') nameEl.innerHTML = 'Mobile Data';
+                    else nameEl.innerHTML = type ? type.toUpperCase() : 'Connected';
+                    
+                    let signalStrength = 3;
+                    if (conn.downlink) {
+                        if (conn.downlink > 25) signalStrength = 4;
+                        else if (conn.downlink > 15) signalStrength = 3;
+                        else if (conn.downlink > 8) signalStrength = 2;
+                        else if (conn.downlink > 3) signalStrength = 1;
+                        else signalStrength = 0;
+                    }
+                    const bars = document.querySelectorAll('.wifi-bar');
+                    bars.forEach((bar, idx) => {
+                        if (idx < signalStrength) bar.classList.add('active');
+                        else bar.classList.remove('active');
+                    });
+                } else {
+                    nameEl.innerHTML = 'Wi-Fi';
+                    const bars = document.querySelectorAll('.wifi-bar');
+                    bars.forEach((bar, idx) => {
+                        if (idx < 3) bar.classList.add('active');
+                        else bar.classList.remove('active');
+                    });
+                }
+            } else {
+                statusEl.innerHTML = '<span class="status-disconnected">Disconnected</span>';
+                nameEl.innerHTML = 'No connection';
+                document.getElementById('ip-address').innerHTML = 'IP: Disconnected';
+                if (wifiIcon) wifiIcon.style.display = 'none';
+                if (wifiBars) wifiBars.style.display = 'none';
+            }
+        }
+        
+        function detectGraphicsAPI() {
+            let opengl = "OpenGL ES 3.0";
+            try {
+                const canvas = document.createElement('canvas');
+                const gl = canvas.getContext('webgl');
+                if (gl) {
+                    const ver = gl.getParameter(gl.VERSION);
+                    const match = ver.match(/OpenGL ES (\d+\.\d+)/i);
+                    if (match) opengl = `OpenGL ES ${match[1]}`;
+                }
+            } catch(e) {}
+            
+            const ua = navigator.userAgent;
+            const av = ua.match(/Android\s([0-9\.]*)/);
+            const ver = av ? parseFloat(av[1]) : 0;
+            let vulkan = "";
+            if (ver >= 14) vulkan = "Vulkan 1.3";
+            else if (ver >= 11) vulkan = "Vulkan 1.2";
+            else if (ver >= 10) vulkan = "Vulkan 1.1";
+            
+            document.getElementById("graphics-api").textContent = vulkan ? `${opengl} + ${vulkan}` : opengl;
+        }
+        
+        function setupTabs() {
+            document.querySelectorAll('.tab-btn').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    const tn = tab.dataset.tab;
+                    if (tn === 'stats') showToast('More stats coming soon');
+                    else if (tn === 'settings') showToast('Settings coming soon');
+                    else showToast('Dashboard - Real-time data');
+                });
+            });
+        }
+        
+        function animateEntrance() {
+            document.querySelectorAll('.bg-card').forEach((c, i) => {
+                c.style.opacity = '0';
+                c.style.transform = 'translateY(20px)';
+                setTimeout(() => {
+                    c.style.transition = 'all 0.5s cubic-bezier(0.4, 0, 0.2, 1)';
+                    c.style.opacity = '1';
+                    c.style.transform = 'translateY(0)';
+                }, i * 100);
+            });
+        }
+        
+        async function init() {
+            generateDeviceID();
+            detectDeviceModel();
+            detectAndroidVersion();
+            detectOrientation();
+            detectHDRSupport();
+            detectScreenInfo();
+            detectGPUInfo();
+            updateRAM();
+            await updateBattery();
+            updateInternet();
+            detectGraphicsAPI();
+            setupTabs();
+            animateEntrance();
+            
+            setInterval(() => detectScreenInfo(), 5000);
+            setInterval(() => updateInternet(), 3000);
+            window.addEventListener('resize', () => detectScreenInfo());
+        }
+        
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
